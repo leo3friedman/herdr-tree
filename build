@@ -1,0 +1,15 @@
+#!/bin/sh
+# Builds herdtree into bin/, for every kind of machine it can run on. Uses Docker if Go isn't installed.
+set -eu
+cd "$(dirname "$0")"
+export CGO_ENABLED=0 GOOS GOARCH
+command -v go >/dev/null || go() {
+  docker run --rm -u "$(id -u):$(id -g)" -e GOCACHE=/tmp/cache -e CGO_ENABLED -e GOOS -e GOARCH -v "$PWD:/src" -w /src golang:1.27 go "$@"
+}
+version=$(date +%s)
+for machine in Linux-x86_64 Linux-aarch64 Darwin-x86_64 Darwin-arm64; do
+  case $machine in Linux-*) GOOS=linux ;; *) GOOS=darwin ;; esac
+  case $machine in *-x86_64) GOARCH=amd64 ;; *) GOARCH=arm64 ;; esac
+  go build -buildvcs=false -ldflags "-s -w -X main.version=$version" -o "bin/herdtree-$machine" .
+done
+ln -sf "herdtree-$(uname -s)-$(uname -m)" bin/herdtree

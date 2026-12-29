@@ -20,17 +20,17 @@ type hcError struct{ Kind, Message string }
 func (e hcError) Error() string { return e.Message }
 
 func hc(args ...string) (string, error) {
-	return hcFor("", args...)
+	return hcFor("", nil, args...)
 }
 
 // hcFor runs hc on behalf of a terminal. If that starts another one, it becomes its parent and gets alerts about it.
-func hcFor(terminal string, args ...string) (string, error) {
+func hcFor(terminal string, stdin []byte, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	var out, errOut bytes.Buffer
 	command := exec.CommandContext(ctx, "hc", args...)
 	command.Env = append(os.Environ(), "HC_TERMINAL_ID="+terminal)
-	command.Stdout, command.Stderr = &out, &errOut
+	command.Stdin, command.Stdout, command.Stderr = bytes.NewReader(stdin), &out, &errOut
 	err := command.Run()
 	if ctx.Err() != nil {
 		return "", errors.New("no answer from hc after " + timeout.String())
@@ -54,11 +54,11 @@ type Terminal struct {
 }
 
 // terminalOf returns a node's terminal, or nil if it has ended.
-func terminalOf(node *Node) (*Terminal, error) {
+func terminalOf(machine string, node *Node) (*Terminal, error) {
 	if node == nil || node.Terminal == "" {
 		return nil, nil
 	}
-	found, err := getTerminal(node.Terminal)
+	found, err := getTerminal(address(machine, node.Terminal))
 	if kind := (hcError{}); errors.As(err, &kind) && kind.Kind == "not_found" {
 		return nil, nil
 	}
@@ -78,7 +78,10 @@ func getTerminal(address string) (*Terminal, error) {
 }
 
 func (branch *Branch) status() string {
-	terminal, err := terminalOf(branch.Node)
+	if !branch.Reachable {
+		return "unreachable"
+	}
+	terminal, err := terminalOf(branch.Machine, branch.Node)
 	if err != nil {
 		return "unknown"
 	}

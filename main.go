@@ -1,6 +1,10 @@
 // herdtree keeps a permanent tree of agent sessions. It decides what exists and who can change it; `hc` runs it.
 //
-// Branches are kept in ~/.herdtree: nodes.json has the records, and memory/<id>/ is a folder for each one's agent.
+// Every machine keeps its own branches in ~/.herdtree: nodes.json has the records, and memory/<id>/ is a folder for
+// each one's agent. Machines go by the names `hc` has for them, so a machine must have the same name everywhere.
+//
+// A branch's parent lists it, and gets alerts about it from `hc`. So a command about a branch runs on its parent's
+// machine, which then uses the commands starting with an underscore on the branch's own machine.
 package main
 
 import (
@@ -15,6 +19,7 @@ const usage = `A permanent tree of agent sessions.
 herdtree new <type> "title" --cwd <folder>   Add a branch under yours and start its agent. Prints its ID.
     <type>              the kind of agent: claude
     --cwd <folder>      the folder it works in
+    --on <machine>      where it runs, if not on its parent's machine
     --worktree          give it its own copy of the repo, with git worktree
     --request "text"    what to ask the agent
     --under <node>      a different parent; agents can't use this
@@ -52,6 +57,12 @@ func run(command string, args []string) error {
 		return memory(args)
 	case "_run":
 		return runAgent(args)
+	case "_version":
+		fmt.Println(version)
+		return nil
+	}
+	if own, ok := ownCommands[command]; ok {
+		return own(args)
 	}
 	exitWithUsage()
 	return nil

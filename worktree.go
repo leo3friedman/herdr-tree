@@ -9,7 +9,7 @@ import (
 )
 
 // makeWorktree copies the repo to <repo>.worktrees/<name>, on a new git branch with that name.
-func makeWorktree(folder, title, id string) (string, error) {
+func makeWorktree(folder string, branch Child) (string, error) {
 	git := func(args ...string) (string, error) {
 		out, err := exec.Command("git", append([]string{"-C", folder}, args...)...).CombinedOutput()
 		if err != nil {
@@ -21,7 +21,7 @@ func makeWorktree(folder, title, id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	name := regexp.MustCompile(`[^a-z0-9]+`).ReplaceAllString(strings.ToLower(title+" "+id), "-")
+	name := regexp.MustCompile(`[^a-z0-9]+`).ReplaceAllString(strings.ToLower(branch.Title+" "+branch.ID), "-")
 	name = strings.TrimPrefix(name, "-")
 	worktree := filepath.Join(repo+".worktrees", name)
 	_, err = git("worktree", "add", "-b", name, worktree)

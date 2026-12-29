@@ -3,35 +3,45 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"os"
+	"strings"
 )
 
 func open(args []string) error {
-	branch, _, err := findToChange(parse(flagSet("open"), args, "a node")[0])
+	id := parse(flagSet("open"), args, "a node")[0]
+	branch, parent, err := findToChange(id)
 	if err != nil {
 		return err
 	}
-	terminal, err := start(branch.ID, "")
+	if !isHere(parent.Machine) {
+		return fmt.Errorf("its parent is on %s; open it there", parent.Machine)
+	}
+	if err := copyTo(branch.Machine); err != nil {
+		return err
+	}
+	terminal, err := start(branch.Child, parent.ID, "")
 	if err != nil {
 		return err
 	}
-	fmt.Println(terminal)
+	fmt.Println(address(branch.Machine, terminal))
 	return nil
 }
 
-// start gets a branch running if it isn't, and returns its terminal.
-func start(id, request string) (string, error) {
+// start gets a branch running if it isn't, and returns its terminal as its own machine calls it.
+func start(branch Child, parent, request string) (string, error) {
 	unlock, err := lock(home("memory")) // one at a time, so a branch never gets two agents
 	if err != nil {
 		return "", err
 	}
 	defer unlock()
-	tree, err := load()
+	tree, err := loadFrom(branch.Machine)
 	if err != nil {
 		return "", err
 	}
-	node := tree.Nodes[id]
-	terminal, err := terminalOf(node)
+	node := tree.Nodes[branch.ID]
+	if node == nil {
+		return "", fmt.Errorf("%s has no record of it; delete it and add a new one", branch.Machine)
+	}
+	terminal, err := terminalOf(branch.Machine, node)
 	if err != nil {
 		return "", err
 	}
@@ -39,26 +49,27 @@ func start(id, request string) (string, error) {
 		return node.Terminal, nil
 	}
 
-	run := []string{"run", "--json", "--bg", "--outlive-parent", "--cwd", node.Folder,
-		"--label", "herdr.space=herdtree", "--label", "herdr.tab=" + id}
-	parentTerminal := ""
-	if node.Parent != nil {
-		above, err := terminalOf(tree.Nodes[node.Parent.ID])
-		if err != nil {
-			return "", err
-		}
-		if above != nil {
-			parentTerminal = above.Address
-		}
-	}
-	if parentTerminal == "" {
-		run = append(run, "--no-parent")
-	}
-	herdtree, err := os.Executable()
+	here, err := load()
 	if err != nil {
 		return "", err
 	}
-	text, err := hcFor(parentTerminal, append(run, "--", herdtree, "_run", id, request)...)
+	run := []string{"run", "--json", "--bg", "--outlive-parent", "--cwd", node.Folder,
+		"--label", "herdr.space=herdtree", "--label", "herdr.tab=" + branch.ID}
+	if !isHere(branch.Machine) {
+		run = append(run, "--on", branch.Machine)
+	}
+	above, err := terminalOf(here.Machine, here.Nodes[parent])
+	if err != nil {
+		return "", err
+	}
+	parentTerminal := ""
+	if above != nil {
+		parentTerminal = above.Address
+	} else {
+		run = append(run, "--no-parent")
+	}
+	run = append(run, "--", "sh", "-c", `exec ~/.herdtree/bin/herdtree _run "$@"`, "sh", branch.ID, request)
+	text, err := hcFor(parentTerminal, nil, run...)
 	if err != nil {
 		return "", err
 	}
@@ -66,8 +77,15 @@ func start(id, request string) (string, error) {
 	if err := json.Unmarshal([]byte(text), &started); err != nil {
 		return "", err
 	}
-	return started.Address, change(func(tree *Tree) error {
-		tree.Nodes[id].Terminal = started.Address
+	id := started.Address[strings.LastIndex(started.Address, "/")+1:]
+	return id, ask(branch.Machine, "_save_terminal", branch.ID, id)
+}
+
+func saveTerminal(args []string) error {
+	return change(func(tree *Tree) error {
+		if node := tree.Nodes[args[0]]; node != nil {
+			node.Terminal = args[1]
+		}
 		return nil
 	})
 }

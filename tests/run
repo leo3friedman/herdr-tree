@@ -1,5 +1,9 @@
 #!/bin/sh
 # Runs the tests in a throwaway container: no network and no mounts, so they can't reach your home folder or Herdr.
+#   tests/run         one machine, in a small image
+#   tests/run full    several machines, in an image with SSH
 cd "$(dirname "$0")/.." || exit 1
-docker build -q -f tests/env/Dockerfile -t herdr-tree-test . >/dev/null &&
-  docker run --rm --init --network none herdr-tree-test "$@"
+image=light
+if [ "$1" = full ]; then image=full; shift; fi
+docker build -q -f tests/env/Dockerfile --target $image -t herdr-tree-test:$image . >/dev/null &&
+  docker run --rm --init --network none herdr-tree-test:$image "$@"

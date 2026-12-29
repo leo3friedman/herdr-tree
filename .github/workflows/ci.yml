@@ -14,3 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: tests/run
+
+  full:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: tests/run full

@@ -12,7 +12,7 @@ import (
 	"syscall"
 )
 
-// Tree is what's in nodes.json: the whole tree.
+// Tree is what's in nodes.json: this machine's part of the tree.
 type Tree struct {
 	Machine string           `json:"machine"`
 	Top     []Child          `json:"top"`
@@ -125,4 +125,32 @@ func (tree *Tree) siblings(parent string) (*[]Child, error) {
 		return nil, fmt.Errorf("there is no branch %s", parent)
 	}
 	return &node.Children, nil
+}
+
+func addToParent(parent string, child Child) error {
+	return change(func(tree *Tree) error {
+		siblings, err := tree.siblings(parent)
+		if err != nil {
+			return err
+		}
+		*siblings = append(*siblings, child)
+		return nil
+	})
+}
+
+func removeFromParent(parent, id string) error {
+	return change(func(tree *Tree) error {
+		siblings, err := tree.siblings(parent)
+		if err != nil {
+			return err
+		}
+		kept := []Child{}
+		for _, child := range *siblings {
+			if child.ID != id {
+				kept = append(kept, child)
+			}
+		}
+		*siblings = kept
+		return nil
+	})
 }

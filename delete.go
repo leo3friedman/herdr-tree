@@ -2,7 +2,7 @@ package main
 
 import (
 	"errors"
-	"slices"
+	"fmt"
 )
 
 func deleteBranch(args []string) error {
@@ -13,32 +13,42 @@ func deleteBranch(args []string) error {
 	if err != nil {
 		return err
 	}
-	if len(branch.Node.Children) > 0 && !*force {
-		return errors.New("it has children; delete them first, or use --force to drop them all from the tree")
+	if !isHere(parent.Machine) {
+		return fmt.Errorf("its parent is on %s; delete it there", parent.Machine)
 	}
-	unlock, err := lock(home("memory")) // so it isn't being started
-	if err != nil {
-		return err
-	}
-	defer unlock()
-	return change(func(tree *Tree) error {
-		if !*force {
-			terminal, err := terminalOf(tree.Nodes[id])
-			if err != nil {
-				return err
-			}
-			if terminal != nil {
-				if _, err := hc("kill", terminal.Address); err != nil {
-					return err
-				}
-			}
-			delete(tree.Nodes, id)
-		}
-		siblings, err := tree.siblings(parent)
+	if !*force {
+		unlock, err := lock(home("memory")) // so it isn't being started
 		if err != nil {
 			return err
 		}
-		*siblings = slices.DeleteFunc(*siblings, func(child Child) bool { return child.ID == id })
+		defer unlock()
+		if err := ask(branch.Machine, "_remove", id); err != nil {
+			return err
+		}
+	}
+	return removeFromParent(parent.ID, id)
+}
+
+// remove ends a branch's session and drops its node.
+func remove(args []string) error {
+	return change(func(tree *Tree) error {
+		node := tree.Nodes[args[0]]
+		if node == nil {
+			return nil
+		}
+		if len(node.Children) > 0 {
+			return errors.New("it has children; delete them first, or use --force to drop them all from the tree")
+		}
+		terminal, err := terminalOf(tree.Machine, node)
+		if err != nil {
+			return err
+		}
+		if terminal != nil {
+			if _, err := hc("kill", node.Terminal); err != nil {
+				return err
+			}
+		}
+		delete(tree.Nodes, args[0])
 		return nil
 	})
 }
