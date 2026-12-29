@@ -15,6 +15,7 @@ import (
 func newBranch(args []string) error {
 	flags := flagSet("new")
 	folder := flags.String("cwd", "", "")
+	worktree := flags.Bool("worktree", false, "")
 	request := flags.String("request", "", "")
 	parent := flags.String("under", "", "")
 	found := parse(flags, args, "a type", "a title")
@@ -33,7 +34,7 @@ func newBranch(args []string) error {
 		*parent = caller()
 	}
 	id := newID()
-	if err := add(id, title, kind, *folder, *parent); err != nil {
+	if err := add(id, title, kind, *folder, *parent, *worktree); err != nil {
 		return err
 	}
 	if _, err := start(id, *request); err != nil {
@@ -43,7 +44,7 @@ func newBranch(args []string) error {
 	return nil
 }
 
-func add(id, title, kind, folder, parent string) error {
+func add(id, title, kind, folder, parent string, worktree bool) error {
 	folder, err := absolute(folder)
 	if err != nil {
 		return err
@@ -58,6 +59,11 @@ func add(id, title, kind, folder, parent string) error {
 		siblings, err := tree.siblings(parent)
 		if err != nil {
 			return err
+		}
+		if worktree {
+			if folder, err = makeWorktree(folder, title, id); err != nil {
+				return err
+			}
 		}
 		if err := os.MkdirAll(home("memory", id), 0o755); err != nil {
 			return err

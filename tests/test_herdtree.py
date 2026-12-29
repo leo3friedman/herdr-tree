@@ -36,6 +36,16 @@ class New(TreeTest):
         self.assertIn("isn't installed", self.new(fails=True))
         self.assertEqual((len(self.saved()["top"]), len(self.saved()["nodes"])), (1, 1))
 
+    def test_a_worktree_is_its_own_copy_of_the_repo(self):
+        self.assertIn("not a git repository", self.new("Billing", "--worktree", fails=True))
+        git = ("git", "-c", "user.name=test", "-c", "user.email=test@example.com")
+        self.box.command("git", "init", "-q")
+        self.box.command(*git, "commit", "-q", "--allow-empty", "-m", "First")
+        branch = self.new("Add CSV export!", "--worktree")
+        folder = f"{self.box.work}.worktrees/add-csv-export-{branch}"
+        self.assertEqual(self.node(branch)["folder"], folder)
+        self.assertEqual(self.box.command("git", "-C", folder, "branch", "--show-current"), f"add-csv-export-{branch}")
+
     def test_the_type_has_no_default(self):
         self.herdtree("new", "Billing", "--cwd", ".", fails=True)
 

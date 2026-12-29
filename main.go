@@ -15,6 +15,7 @@ const usage = `A permanent tree of agent sessions.
 herdtree new <type> "title" --cwd <folder>   Add a branch under yours and start its agent. Prints its ID.
     <type>              the kind of agent: claude
     --cwd <folder>      the folder it works in
+    --worktree          give it its own copy of the repo, with git worktree
     --request "text"    what to ask the agent
     --under <node>      a different parent; agents can't use this
 herdtree open <node>       Get a branch running if it isn't. Prints its terminal.
