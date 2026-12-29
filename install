@@ -1,0 +1,33 @@
+#!/bin/sh
+# Links this checkout into place on the computer running the Herdr app: the `herdtree` command and the sidebar.
+# Run ./build first. Safe to run again. ./install --remove takes both away and keeps the tree and its memory.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+app=${HERDR_APP_HOME:-$HOME/.config/herdr-app}
+
+link() {
+  if [ -e "$2" ] || [ -L "$2" ]; then
+    [ "$(readlink "$2" || true)" = "$1" ] || { echo "$2 exists and isn't ours; move it first" >&2; exit 1; }
+    rm "$2"
+  fi
+  [ "$remove" ] || { mkdir -p "$(dirname "$2")"; ln -s "$1" "$2"; }
+}
+remove=
+[ "${1:-}" = --remove ] && remove=yes
+[ "$remove" ] || [ -x "$here/bin/herdtree" ] || { echo "run ./build first" >&2; exit 1; }
+link "$here/bin" "$HOME/.herdtree/bin"
+link "$HOME/.herdtree/bin/herdtree" "$HOME/.local/bin/herdtree"
+link "$here/herdr/herdtree" "$app/mods/herdtree"
+[ "$remove" ] && exit
+
+# Herdr only docks panels into personal layouts, so a built-in one is duplicated first.
+layout=$(herdr-app status 2>/dev/null | sed -n 's/.*"layout": "\(.*\)".*/\1/p')
+case $layout in
+  "") echo "Installed. Open Herdr and run this again to show the sidebar." ;;
+  main | terminals | win98)
+    # Switching to a layout that doesn't exist also reports success, so look for it.
+    if [ -e "$app/layouts/herdtree.json" ]; then herdr-app do layout.switch --name herdtree >/dev/null
+    else herdr-app do layout.clone --name "$layout" --as herdtree >/dev/null; fi
+    echo "Installed, in a copy of your layout named herdtree. Ctrl+Shift+L switches layouts." ;;
+  *) echo "Installed. The sidebar is on the left." ;;
+esac
