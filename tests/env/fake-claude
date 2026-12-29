@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Stands in for Claude Code: prints what it was asked and reports its status to Herdr."""
+import argparse
+import os
+import re
+import sys
+import termios
+import time
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--add-dir")
+parser.add_argument("request", nargs="?")
+args = parser.parse_args()
+
+
+def report(state):
+    print(f"\033]7501;state={state}\033\\", end="", flush=True)
+
+
+def turn(text):
+    report("working")
+    print("asked:", text, flush=True)
+    if "WORK" in text:
+        time.sleep(600)
+    report("blocked" if "ASK" in text else "idle")
+
+
+echo = termios.tcgetattr(0)
+echo[3] &= ~termios.ECHO
+termios.tcsetattr(0, termios.TCSANOW, echo)
+print("folder:", os.getcwd(), flush=True)
+report("idle")
+if args.request:
+    turn(args.request)
+for line in sys.stdin:
+    turn(re.sub(r"\x1b\[20[01]~", "", line).strip())
