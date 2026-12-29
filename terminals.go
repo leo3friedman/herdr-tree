@@ -51,6 +51,7 @@ type Terminal struct {
 	Status  struct{ State string }
 	Turn    int
 	Labels  map[string]string
+	Parent  string
 }
 
 // terminalOf returns a node's terminal, or nil if it has ended.
@@ -77,12 +78,17 @@ func getTerminal(address string) (*Terminal, error) {
 	return found, json.Unmarshal([]byte(text), found)
 }
 
+// hasAgent is false if the agent has ended and its terminal is still there.
+func (terminal *Terminal) hasAgent() bool {
+	return terminal.Labels["herdtree.agent"] != ""
+}
+
 func (branch *Branch) status() string {
 	terminal, err := terminalOf(branch.Node)
 	if err != nil {
 		return "unknown"
 	}
-	if terminal == nil {
+	if terminal == nil || !terminal.hasAgent() {
 		return "stopped"
 	}
 	switch terminal.Status.State {

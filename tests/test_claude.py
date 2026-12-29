@@ -51,3 +51,44 @@ class Claude(TreeTest):
         self.reopen(branch)
         self.until(lambda: self.status(branch) == "idle")
         self.assertNotIn("asked:", self.screen(branch))
+
+
+class Exit(TreeTest):
+    def setUp(self):
+        super().setUp()
+        self.parent = self.new("Billing")
+        self.child = self.new("Exports", "--under", self.parent, "--request", "remember the milk")
+        self.shows(self.child, "asked: remember the milk")
+
+    def exit(self, branch):
+        self.hc("send", self.node(branch)["terminal"], "/exit")
+        self.shows(branch, "The agent has ended")
+
+    def test_its_terminal_stays_and_it_resumes_there(self):
+        terminal = self.node(self.child)["terminal"]
+        self.exit(self.child)
+        self.assertEqual(self.status(self.child), "stopped")
+        self.assertEqual(self.herdtree("open", self.child), terminal)
+        self.shows(self.child, "resumed: asked: remember the milk")
+        self.assertNotEqual(self.status(self.child), "stopped")
+
+    def test_typing_r_brings_it_back_too(self):
+        self.exit(self.child)
+        self.hc("keys", self.node(self.child)["terminal"], "r", "enter")
+        self.shows(self.child, "resumed: asked: remember the milk")
+        self.assertNotEqual(self.status(self.child), "stopped")
+
+    def test_its_parent_is_told(self):
+        self.exit(self.child)
+        self.shows(self.parent, f"Exports ({self.child}) has ended")
+
+    def test_alerts_do_not_wake_a_parent_but_reach_it_again_afterwards(self):
+        self.exit(self.parent)
+        self.exit(self.child)
+        self.shows(self.parent, f"Exports ({self.child}) has ended")
+        self.assertEqual(self.status(self.parent), "stopped")
+        self.herdtree("open", self.parent)
+        self.herdtree("open", self.child)
+        self.shows(self.child, "resumed")
+        self.hc("send", self.node(self.child)["terminal"], "ASK me")
+        self.shows(self.parent, f"asked: <hc>{self.node(self.child)['terminal']} is blocked")

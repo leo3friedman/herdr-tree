@@ -35,12 +35,15 @@ func start(id, request string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if terminal != nil && !terminal.hasAgent() {
+		return node.Terminal, bringBack(node.Terminal)
+	}
 	if terminal != nil {
 		return node.Terminal, nil
 	}
 
 	run := []string{"run", "--json", "--bg", "--outlive-parent", "--cwd", node.Folder,
-		"--label", "herdr.space=herdtree", "--label", "herdr.tab=" + id}
+		"--label", "herdr.space=herdtree", "--label", "herdr.tab=" + id, "--label", "herdtree.agent=running"}
 	parentTerminal := ""
 	if node.Parent != nil {
 		above, err := terminalOf(tree.Nodes[node.Parent.ID])

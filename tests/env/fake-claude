@@ -58,6 +58,8 @@ if args.request:
     turn(args.request)
 for line in sys.stdin:
     text = re.sub(r"\x1b\[20[01]~", "", line).strip()
+    if text == "/exit":
+        break
     if text == "/clear":
         start_session(str(uuid.uuid4()))
     else:
