@@ -128,3 +128,9 @@ class Parents(TreeTest):
         child = self.new("Exports", "--under", parent)
         self.end(parent)
         self.assertEqual((self.status(parent), self.status(child)), ("stopped", "idle"))
+
+
+class Memory(TreeTest):
+    def test_it_prints_the_machine_and_folder(self):
+        branch = self.new()
+        self.assertEqual(self.herdtree("memory", branch), f"{self.saved()['machine']}:~/.herdtree/memory/{branch}")

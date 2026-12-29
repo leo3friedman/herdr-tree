@@ -21,6 +21,7 @@ herdtree open <node>       Get a branch running if it isn't. Prints its terminal
 herdtree delete <node>     End a branch's session and remove it. Leaves its folder and memory alone.
     --force             only drop it, and everything under it, from the tree
 herdtree list              Show the tree with each branch's status.
+herdtree memory <node>     Print which machine and folder a branch's memory is in.
 `
 
 func main() {
@@ -46,6 +47,8 @@ func run(command string, args []string) error {
 		return deleteBranch(args)
 	case "list":
 		return list(args)
+	case "memory":
+		return memory(args)
 	case "_run":
 		return runAgent(args)
 	}
