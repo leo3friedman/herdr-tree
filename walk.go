@@ -52,7 +52,7 @@ func findToChange(id string) (branch *Branch, parent string, err error) {
 		parent = branch.Above.ID
 	}
 	if caller() != "" && caller() != parent {
-		return nil, "", fmt.Errorf("agents can only open their direct children")
+		return nil, "", fmt.Errorf("agents can only open and delete their direct children")
 	}
 	return branch, parent, nil
 }

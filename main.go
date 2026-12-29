@@ -18,6 +18,8 @@ herdtree new <type> "title" --cwd <folder>   Add a branch under yours and start 
     --request "text"    what to ask the agent
     --under <node>      a different parent; agents can't use this
 herdtree open <node>       Get a branch running if it isn't. Prints its terminal.
+herdtree delete <node>     End a branch's session and remove it. Leaves its folder and memory alone.
+    --force             only drop it, and everything under it, from the tree
 herdtree list              Show the tree with each branch's status.
 `
 
@@ -40,6 +42,8 @@ func run(command string, args []string) error {
 		return newBranch(args)
 	case "open":
 		return open(args)
+	case "delete":
+		return deleteBranch(args)
 	case "list":
 		return list(args)
 	case "_run":

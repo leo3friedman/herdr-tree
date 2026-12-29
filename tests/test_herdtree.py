@@ -69,6 +69,31 @@ class Open(TreeTest):
         self.assertIn("direct children", self.herdtree("open", grandchild, agent=top, fails=True))
 
 
+class Delete(TreeTest):
+    def test_it_ends_the_session_and_keeps_the_folder_and_memory(self):
+        branch = self.new()
+        terminal = self.node(branch)["terminal"]
+        self.herdtree("delete", branch)
+        self.assertEqual((self.saved()["top"], self.saved()["nodes"]), ([], {}))
+        self.assertNotIn(f'"{terminal}"', self.hc("ls", "--json"))
+        self.assertTrue(self.box.work.exists())
+        self.assertTrue((self.box.home / ".herdtree/memory" / branch).exists())
+
+    def test_children_block_it_unless_forced(self):
+        parent = self.new("Billing")
+        self.new("Exports", "--under", parent)
+        self.assertIn("has children", self.herdtree("delete", parent, fails=True))
+        self.assertEqual(self.titles(), ["Billing", "└─ Exports"])
+        self.herdtree("delete", parent, "--force")
+        self.assertEqual(self.titles(), [])
+
+    def test_agents_delete_only_their_children(self):
+        top = self.new("Billing")
+        child = self.new("Exports", "--under", top)
+        self.assertIn("direct children", self.herdtree("delete", top, agent=child, fails=True))
+        self.herdtree("delete", child, agent=top)
+
+
 class List(TreeTest):
     def test_it_draws_the_tree(self):
         billing = self.new("Billing")
