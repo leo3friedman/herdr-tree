@@ -1,0 +1,6 @@
+#!/bin/sh
+# fetch <x86_64 url> <sha256> <arm64 url> <sha256> <file>: downloads the one for this CPU and checks it.
+set -eu
+case $(uname -m) in x86_64) url=$1 sum=$2 ;; aarch64) url=$3 sum=$4 ;; *) echo "no build for $(uname -m)" >&2; exit 1 ;; esac
+curl -fsSL "$url" -o "$5"
+echo "$sum  $5" | sha256sum -c -
