@@ -1,6 +1,10 @@
 package main
 
-import "strings"
+import (
+	"os"
+	"path/filepath"
+	"strings"
+)
 
 var claude = AgentType{
 	program: "claude",
@@ -9,6 +13,18 @@ var claude = AgentType{
 			return claudeCommand(memory)
 		}
 		return append(claudeCommand(memory), "--", request)
+	},
+	resume: func(memory, conversation string) []string {
+		return append(claudeCommand(memory), "--resume", conversation)
+	},
+	canResume: func(conversation string) bool {
+		config := os.Getenv("CLAUDE_CONFIG_DIR")
+		if config == "" {
+			user, _ := os.UserHomeDir()
+			config = filepath.Join(user, ".claude")
+		}
+		found, _ := filepath.Glob(filepath.Join(config, "projects", "*", conversation+".jsonl"))
+		return len(found) > 0
 	},
 }
 

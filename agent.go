@@ -12,8 +12,10 @@ import (
 // AgentType is how to work with one kind of agent. It must run `herdtree _session` whenever a session starts, with
 // the conversation as "session_id" in JSON on stdin, and show the agent what that prints.
 type AgentType struct {
-	program string
-	start   func(memory, request string) []string
+	program   string
+	start     func(memory, request string) []string
+	resume    func(memory, conversation string) []string
+	canResume func(conversation string) bool
 }
 
 var types = map[string]AgentType{"claude": claude}
@@ -51,6 +53,9 @@ func runAgent(args []string) error {
 
 func agentCommand(id string, node *Node, request string) []string {
 	kind, memory := types[node.Type], home("memory", id)
+	if node.Conversation != "" && kind.canResume(node.Conversation) {
+		return kind.resume(memory, node.Conversation)
+	}
 	return kind.start(memory, request)
 }
 
