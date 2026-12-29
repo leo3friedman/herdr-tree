@@ -20,6 +20,8 @@ type AgentType struct {
 
 var types = map[string]AgentType{"claude": claude}
 
+const fromMemory = "Your earlier conversation is gone. Read your memory folder and carry on from there."
+
 const briefing = `You are a branch in an agent tree. Your node ID is %s and your title is "%s".
 
 Your memory folder is %s. It outlasts this conversation, so keep there whatever a future agent would need to take over, such as your request, your decisions and what you asked each child to do.
@@ -55,6 +57,9 @@ func agentCommand(id string, node *Node, request string) []string {
 	kind, memory := types[node.Type], home("memory", id)
 	if node.Conversation != "" && kind.canResume(node.Conversation) {
 		return kind.resume(memory, node.Conversation)
+	}
+	if notes, _ := os.ReadDir(memory); len(notes) > 0 {
+		return kind.start(memory, fromMemory)
 	}
 	return kind.start(memory, request)
 }

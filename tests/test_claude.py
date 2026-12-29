@@ -11,6 +11,11 @@ class Claude(TreeTest):
         self.end(branch)
         self.herdtree("open", branch)
 
+    def forget(self):
+        """Deletes the saved conversations, as Claude Code does after 30 days."""
+        for transcript in self.box.home.glob(".claude/**/*.jsonl"):
+            transcript.unlink()
+
     def test_the_agent_is_told_about_itself_and_the_tree(self):
         branch = self.new("Billing")
         self.shows(branch, f"Your node ID is {branch} and your title is \"Billing\"")
@@ -32,3 +37,17 @@ class Claude(TreeTest):
         self.talk(branch, "new topic")
         self.reopen(branch)
         self.shows(branch, "resumed: asked: new topic")
+
+    def test_a_lost_conversation_starts_fresh_from_memory(self):
+        branch = self.new("Billing", "--request", "remember the milk")
+        self.shows(branch, "asked: remember the milk")
+        (self.box.home / ".herdtree/memory" / branch / "notes.md").write_text("milk")
+        self.forget()
+        self.reopen(branch)
+        self.shows(branch, "asked: Your earlier conversation is gone. Read your memory folder")
+
+    def test_with_no_memory_it_starts_without_a_request(self):
+        branch = self.new("Billing")
+        self.reopen(branch)
+        self.until(lambda: self.status(branch) == "idle")
+        self.assertNotIn("asked:", self.screen(branch))
