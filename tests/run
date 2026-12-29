@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs the tests in a throwaway container: no network and no mounts, so they can't reach your home folder or Herdr.
+cd "$(dirname "$0")/.." || exit 1
+docker build -q -f tests/env/Dockerfile -t herdr-tree-test . >/dev/null &&
+  docker run --rm --init --network none herdr-tree-test "$@"
