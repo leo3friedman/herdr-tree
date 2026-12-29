@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Inside a container: runs every test of a suite, several at once, each in its own sandbox."""
+import os
+import subprocess
+import sys
+import time
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+
+sys.path[:0] = ["/repo/tests", "/repo/tests/env"]
+SUITES = {"light": ["test_env"]}
+
+
+def flat(suite):
+    for test in suite:
+        yield from flat(test) if isinstance(test, unittest.TestSuite) else [test.id()]
+
+
+def run(test):
+    started = time.time()
+    done = subprocess.run([sys.executable, "-m", "unittest", test], capture_output=True, text=True,
+                          env=dict(os.environ, PYTHONPATH=":".join(sys.path[:2])))
+    return test, done.returncode, time.time() - started, done.stdout + done.stderr
+
+
+tests = list(flat(unittest.defaultTestLoader.loadTestsFromNames(sys.argv[2:] or SUITES[sys.argv[1]])))
+started, failed = time.time(), 0
+with ThreadPoolExecutor(min(8, os.cpu_count() or 2)) as pool:
+    for test, code, seconds, output in pool.map(run, tests):
+        failed += code != 0
+        print(f"{'FAIL' if code else 'ok  '}  {test}  {seconds:.1f}s" + (f"\n{output}" if code else ""), flush=True)
+print(f"{len(tests) - failed} of {len(tests)} passed in {time.time() - started:.0f}s")
+sys.exit(failed > 0 or not tests)
