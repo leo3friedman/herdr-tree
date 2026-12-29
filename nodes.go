@@ -20,13 +20,14 @@ type Tree struct {
 }
 
 type Node struct {
-	Title    string  `json:"title"`
-	Parent   *Parent `json:"parent"`
-	Children []Child `json:"children"`
-	Type     string  `json:"type"`
-	Folder   string  `json:"folder"`
-	Terminal string  `json:"terminal"`
-	Added    string  `json:"added"`
+	Title        string  `json:"title"`
+	Parent       *Parent `json:"parent"`
+	Children     []Child `json:"children"`
+	Type         string  `json:"type"`
+	Folder       string  `json:"folder"`
+	Conversation string  `json:"conversation"`
+	Terminal     string  `json:"terminal"`
+	Added        string  `json:"added"`
 }
 
 type Child struct {

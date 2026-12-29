@@ -52,6 +52,8 @@ func run(command string, args []string) error {
 		return memory(args)
 	case "_run":
 		return runAgent(args)
+	case "_session":
+		return startSession()
 	}
 	exitWithUsage()
 	return nil

@@ -1,16 +1,34 @@
 #!/usr/bin/env python3
-"""Stands in for Claude Code: prints what it was asked and reports its status to Herdr."""
+"""Stands in for Claude Code: keeps a transcript, reports its status to Herdr and runs its SessionStart hook."""
 import argparse
+import json
 import os
 import re
+import subprocess
 import sys
 import termios
 import time
+import uuid
+from pathlib import Path
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--add-dir")
+parser.add_argument("--settings", type=json.loads)
+parser.add_argument("--resume")
 parser.add_argument("request", nargs="?")
 args = parser.parse_args()
+
+
+def transcript():
+    return Path.home() / f".claude/projects/work/{session}.jsonl"
+
+
+def start_session(session_id):
+    global session
+    session = session_id
+    hooks = args.settings["hooks"]["SessionStart"][0]["hooks"]
+    context = subprocess.run(hooks[0]["command"], shell=True, input=json.dumps({"session_id": session}), capture_output=True, text=True)
+    print("told:", context.stdout, context.stderr, flush=True)
 
 
 def report(state):
@@ -20,6 +38,9 @@ def report(state):
 def turn(text):
     report("working")
     print("asked:", text, flush=True)
+    transcript().parent.mkdir(parents=True, exist_ok=True)
+    with transcript().open("a") as f:
+        print("asked:", text, file=f)
     if "WORK" in text:
         time.sleep(600)
     report("blocked" if "ASK" in text else "idle")
@@ -29,8 +50,15 @@ echo = termios.tcgetattr(0)
 echo[3] &= ~termios.ECHO
 termios.tcsetattr(0, termios.TCSANOW, echo)
 print("folder:", os.getcwd(), flush=True)
+start_session(args.resume or str(uuid.uuid4()))
+if args.resume:
+    print("resumed:", transcript().read_text(), flush=True)
 report("idle")
 if args.request:
     turn(args.request)
 for line in sys.stdin:
-    turn(re.sub(r"\x1b\[20[01]~", "", line).strip())
+    text = re.sub(r"\x1b\[20[01]~", "", line).strip()
+    if text == "/clear":
+        start_session(str(uuid.uuid4()))
+    else:
+        turn(text)
