@@ -1,0 +1,16 @@
+#!/bin/sh
+# Runs the automated tests in throwaway containers: no network, no mounts, so no way to reach your home or Herdr.
+#   tests/run          the tests, in a small image
+# After that, names of test classes to run only those, such as: tests/run light test_tree.Status
+cd "$(dirname "$0")/.." || exit 1
+suite() {
+  image=herdr-tree-test:$1; target=$1; shift
+  # shellcheck disable=SC2086 # CI passes several flags for its layer cache
+  docker buildx build -q $TREE_TEST_BUILD_FLAGS -f tests/env/Dockerfile --target "$target" -t "$image" . >/dev/null &&
+    docker run --rm --init --network none --memory 6g --pids-limit 4000 --shm-size 512m "$image" "$target" "$@"
+}
+what=${1:-light}; [ $# -gt 0 ] && shift
+case $what in
+  light) suite "$what" "$@" ;;
+  *) sed -n '2,4s/^# //p' "$0"; exit 2 ;;
+esac
