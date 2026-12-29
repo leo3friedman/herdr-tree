@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the tests in a throwaway container: no network and no mounts, so they can't reach your home folder or Herdr.
 #   tests/run         one machine, in a small image
-#   tests/run full    several machines, in an image with SSH
+#   tests/run full    several machines and the sidebar, in an image with SSH and the Herdr app
 cd "$(dirname "$0")/.." || exit 1
 image=light
 if [ "$1" = full ]; then image=full; shift; fi
