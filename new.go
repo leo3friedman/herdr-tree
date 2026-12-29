@@ -51,7 +51,7 @@ func newBranch(args []string) error {
 			return err
 		}
 		if above.Machine != here.Machine {
-			return fmt.Errorf("its parent is on %s; add it there", above.Machine)
+			return doThere(above.Machine)
 		}
 	} else if *parent = caller(); *parent == "" && len(here.Top) == 0 && len(here.roots()) > 0 {
 		return errors.New("top branches go on your computer; use --under here")
@@ -82,6 +82,16 @@ func newID() string {
 	id := make([]byte, 3)
 	rand.Read(id)
 	return hex.EncodeToString(id)
+}
+
+// doThere runs this same command on another machine.
+func doThere(machine string) error {
+	if err := copyTo(machine); err != nil {
+		return err
+	}
+	out, err := on(machine, append([]string{"herdtree"}, os.Args[1:]...)...)
+	fmt.Print(out)
+	return err
 }
 
 func makeNode(branch Request) error {

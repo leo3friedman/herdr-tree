@@ -1,9 +1,6 @@
 package main
 
-import (
-	"errors"
-	"fmt"
-)
+import "errors"
 
 func deleteBranch(args []string) error {
 	flags := flagSet("delete")
@@ -14,7 +11,7 @@ func deleteBranch(args []string) error {
 		return err
 	}
 	if !isHere(parent.Machine) {
-		return fmt.Errorf("its parent is on %s; delete it there", parent.Machine)
+		return doThere(parent.Machine)
 	}
 	if !*force {
 		unlock, err := lock(home("memory")) // so it isn't being started

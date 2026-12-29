@@ -47,6 +47,18 @@ class Machines(TreeTest):
         self.assertEqual([line.split()[-2:] for line in self.herdtree("list").splitlines()],
                          [[self.top, "stopped"], [exports, "idle"], [tests, "idle"]])
 
+    def test_you_can_open_and_delete_everything_from_here(self):
+        exports = self.new_there("Exports")
+        tests = self.new_from_there("Tests", exports)
+        self.assertEqual(self.herdtree("open", tests), self.terminal(tests))
+        self.assertIn("has children", self.herdtree("delete", exports, fails=True))
+        docs = self.herdtree("new", "claude", "Docs", "--cwd", "~", "--under", exports)
+        self.assertIn(docs, self.other.saved()["nodes"])
+        for branch in (tests, docs, exports):
+            self.herdtree("delete", branch)
+        self.assertEqual(self.other.saved()["nodes"], {})
+        self.assertEqual(self.node(self.top)["children"], [])
+
     def test_an_unreachable_machine_shows_as_one_row(self):
         exports = self.new_there("Exports")
         self.new_from_there("Tests", exports)
@@ -65,3 +77,16 @@ class Machines(TreeTest):
     def test_top_branches_go_on_your_computer(self):
         self.new_there("Exports")
         self.assertIn("top branches go on your computer", self.other.herdtree("new claude Docs --cwd ~", fails=True))
+
+    def test_after_both_machines_reboot(self):
+        exports = self.new_there("Exports")
+        tests = self.new_from_there("Tests", exports)
+        before = self.herdtree("list")
+        self.box.crash()
+        self.other.crash()
+        self.until(lambda: [line.split()[-1] for line in self.herdtree("list").splitlines()] == ["stopped"] * 3)
+        for branch in (self.top, exports, tests):
+            self.herdtree("open", branch)
+        self.assertEqual([line.split()[:-1] for line in self.herdtree("list").splitlines()], [line.split()[:-1] for line in before.splitlines()])
+        self.hc("send", self.terminal(tests), "ASK me")
+        self.reads(self.terminal(exports), "is blocked")

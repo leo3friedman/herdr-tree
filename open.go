@@ -12,13 +12,19 @@ func open(args []string) error {
 	if err != nil {
 		return err
 	}
-	if !isHere(parent.Machine) {
-		return fmt.Errorf("its parent is on %s; open it there", parent.Machine)
+	var terminal string
+	if isHere(parent.Machine) {
+		if err := copyTo(branch.Machine); err != nil {
+			return err
+		}
+		terminal, err = start(branch.Child, parent.ID, "")
+	} else {
+		if err := copyTo(parent.Machine); err != nil {
+			return err
+		}
+		terminal, err = on(parent.Machine, "herdtree", "open", id)
+		terminal = strings.TrimSpace(terminal[strings.LastIndex(terminal, "/")+1:])
 	}
-	if err := copyTo(branch.Machine); err != nil {
-		return err
-	}
-	terminal, err := start(branch.Child, parent.ID, "")
 	if err != nil {
 		return err
 	}
