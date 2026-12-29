@@ -1,0 +1,35 @@
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [light]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - id: layers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/layers
+          key: layers-${{ matrix.suite }}-${{ hashFiles('tests/env/Dockerfile', 'tests/env/fetch') }}
+      - run: tests/run ${{ matrix.suite }}
+        env:
+          # The cache is keyed on what the layers are made from, so it is either complete or made from scratch.
+          TREE_TEST_BUILD_FLAGS: >-
+            --load ${{ steps.layers.outputs.cache-hit == 'true'
+            && '--cache-from type=local,src=/tmp/layers' || '--cache-to type=local,dest=/tmp/layers,mode=max' }}
