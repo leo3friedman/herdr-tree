@@ -1,4 +1,6 @@
 """The commands, on one machine."""
+from concurrent.futures import ThreadPoolExecutor
+
 from sandbox import TreeTest
 
 
@@ -36,6 +38,35 @@ class New(TreeTest):
 
     def test_the_type_has_no_default(self):
         self.herdtree("new", "Billing", "--cwd", ".", fails=True)
+
+
+class Open(TreeTest):
+    def test_a_running_branch_stays_as_it_is(self):
+        branch = self.new()
+        terminal = self.node(branch)["terminal"]
+        self.assertEqual(self.herdtree("open", branch), terminal)
+        self.assertEqual(self.node(branch)["terminal"], terminal)
+
+    def test_a_stopped_branch_runs_again(self):
+        branch = self.new()
+        self.end(branch)
+        self.assertEqual(self.status(branch), "stopped")
+        self.assertEqual(self.herdtree("open", branch), self.node(branch)["terminal"])
+        self.until(lambda: self.status(branch) == "idle")
+
+    def test_opening_twice_at_once_starts_one_agent(self):
+        branch = self.new()
+        self.end(branch)
+        with ThreadPoolExecutor() as pool:
+            terminals = set(pool.map(lambda _: self.herdtree("open", branch), range(4)))
+        self.assertEqual(len(terminals), 1)
+
+    def test_agents_open_only_their_children(self):
+        top = self.new("Billing")
+        child = self.new("Exports", "--under", top)
+        grandchild = self.new("Tests", "--under", child)
+        self.herdtree("open", child, agent=top)
+        self.assertIn("direct children", self.herdtree("open", grandchild, agent=top, fails=True))
 
 
 class List(TreeTest):

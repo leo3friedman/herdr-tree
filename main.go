@@ -17,6 +17,7 @@ herdtree new <type> "title" --cwd <folder>   Add a branch under yours and start 
     --cwd <folder>      the folder it works in
     --request "text"    what to ask the agent
     --under <node>      a different parent; agents can't use this
+herdtree open <node>       Get a branch running if it isn't. Prints its terminal.
 herdtree list              Show the tree with each branch's status.
 `
 
@@ -37,6 +38,8 @@ func run(command string, args []string) error {
 		return nil
 	case "new":
 		return newBranch(args)
+	case "open":
+		return open(args)
 	case "list":
 		return list(args)
 	case "_run":

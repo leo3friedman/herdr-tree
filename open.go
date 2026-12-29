@@ -2,8 +2,22 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 )
+
+func open(args []string) error {
+	branch, _, err := findToChange(parse(flagSet("open"), args, "a node")[0])
+	if err != nil {
+		return err
+	}
+	terminal, err := start(branch.ID, "")
+	if err != nil {
+		return err
+	}
+	fmt.Println(terminal)
+	return nil
+}
 
 // start gets a branch running if it isn't, and returns its terminal.
 func start(id, request string) (string, error) {
